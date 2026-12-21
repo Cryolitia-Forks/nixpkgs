@@ -2005,6 +2005,9 @@
   "module-services-input-methods": [
     "index.html#module-services-input-methods"
   ],
+  "module-services-input-methods-sessions": [
+    "index.html#module-services-input-methods-sessions"
+  ],
   "module-services-input-methods-ibus": [
     "index.html#module-services-input-methods-ibus"
   ],
