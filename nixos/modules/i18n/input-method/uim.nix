@@ -30,15 +30,15 @@ in
 
   };
 
-  config = lib.mkIf (imcfg.enable && imcfg.type == "uim") {
-    i18n.inputMethod.package = pkgs.uim;
+  config = lib.mkIf (imcfg.enable && lib.elem "uim" imcfg.enabledTypes) {
+    i18n.inputMethod.frameworks.uim.package = pkgs.uim;
 
-    environment.variables = {
+    i18n.inputMethod.frameworks.uim.variables = {
       GTK_IM_MODULE = "uim";
       QT_IM_MODULE = "uim";
       XMODIFIERS = "@im=uim";
     };
-    services.xserver.displayManager.sessionCommands = ''
+    i18n.inputMethod.frameworks.uim.sessionCommands = ''
       ${pkgs.uim}/bin/uim-xim &
       ${pkgs.uim}/bin/uim-toolbar-${cfg.toolbar} &
     '';

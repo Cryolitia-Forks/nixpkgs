@@ -12,6 +12,17 @@ let
 
   toPretty = lib.generators.toPretty { };
 
+  # Amend the copies assembled for display managers, leaving the upstream
+  # session names, command arguments and desktop-specific keys intact.
+  wrapSessions = lib.concatMapAttrsStringSep "" (name: wrapper: ''
+    for dir in "$out/share/"{xsessions,wayland-sessions}; do
+      entry="$dir/"${lib.escapeShellArg (name + ".desktop")}
+      if test -f "$entry"; then
+        sed -i 's|^Exec=|Exec=${wrapper} |' "$entry"
+      fi
+    done
+  '') cfg.sessionWrappers;
+
   installedSessions =
     pkgs.runCommand "desktops"
       {
@@ -22,23 +33,25 @@ let
       ''
         mkdir -p "$out/share/"{xsessions,wayland-sessions}
 
-        ${lib.concatMapStrings (pkg: ''
-          for n in ${lib.concatStringsSep " " pkg.providedSessions}; do
-            if ! test -f ${pkg}/share/wayland-sessions/$n.desktop -o \
-                      -f ${pkg}/share/xsessions/$n.desktop; then
-              echo "Couldn't find provided session name, $n.desktop, in session package ${pkg.name}:"
-              echo "  ${pkg}"
-              return 1
-            fi
-          done
+        ${
+          lib.concatMapStrings (pkg: ''
+            for n in ${lib.concatStringsSep " " pkg.providedSessions}; do
+              if ! test -f ${pkg}/share/wayland-sessions/$n.desktop -o \
+                        -f ${pkg}/share/xsessions/$n.desktop; then
+                echo "Couldn't find provided session name, $n.desktop, in session package ${pkg.name}:"
+                echo "  ${pkg}"
+                return 1
+              fi
+            done
 
-          if test -d ${pkg}/share/xsessions; then
-            ${pkgs.buildPackages.lndir}/bin/lndir ${pkg}/share/xsessions $out/share/xsessions
-          fi
-          if test -d ${pkg}/share/wayland-sessions; then
-            ${pkgs.buildPackages.lndir}/bin/lndir ${pkg}/share/wayland-sessions $out/share/wayland-sessions
-          fi
-        '') cfg.sessionPackages}
+            if test -d ${pkg}/share/xsessions; then
+              ${pkgs.buildPackages.lndir}/bin/lndir ${pkg}/share/xsessions $out/share/xsessions
+            fi
+            if test -d ${pkg}/share/wayland-sessions; then
+              ${pkgs.buildPackages.lndir}/bin/lndir ${pkg}/share/wayland-sessions $out/share/wayland-sessions
+            fi
+          '') cfg.sessionPackages
+        }${wrapSessions}
       '';
 in
 {
@@ -121,6 +134,13 @@ in
         description = "Data exported for display managers’ convenience";
         internal = true;
         default = { };
+      };
+
+      sessionWrappers = lib.mkOption {
+        internal = true;
+        type = lib.types.attrsOf lib.types.package;
+        default = { };
+        description = "Executable to prefix to each named session's Exec command.";
       };
 
       sessionPackages = lib.mkOption {

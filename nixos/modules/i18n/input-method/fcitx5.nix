@@ -111,8 +111,8 @@ in
     '')
   ];
 
-  config = lib.mkIf (imcfg.enable && imcfg.type == "fcitx5") {
-    i18n.inputMethod.package = fcitx5Package;
+  config = lib.mkIf (imcfg.enable && lib.elem "fcitx5" imcfg.enabledTypes) {
+    i18n.inputMethod.frameworks.fcitx5.package = fcitx5Package;
 
     i18n.inputMethod.fcitx5.addons =
       lib.optionals (cfg.quickPhrase != { }) [
@@ -151,16 +151,17 @@ in
         ) cfg.settings.addons)
       ];
 
-    environment.variables = {
+    i18n.inputMethod.frameworks.fcitx5.variables = {
       XMODIFIERS = "@im=fcitx";
-      QT_PLUGIN_PATH = [ "${fcitx5Package}/${pkgs.qt6.qtbase.qtPluginPrefix}" ];
     }
     // lib.optionalAttrs (!cfg.waylandFrontend) {
       GTK_IM_MODULE = "fcitx";
       QT_IM_MODULE = "fcitx";
     };
 
-    environment.sessionVariables = lib.mkIf cfg.ignoreUserConfig {
+    environment.variables.QT_PLUGIN_PATH = [ "${fcitx5Package}/${pkgs.qt6.qtbase.qtPluginPrefix}" ];
+
+    i18n.inputMethod.frameworks.fcitx5.sessionVariables = lib.mkIf cfg.ignoreUserConfig {
       SKIP_FCITX_USER_PATH = "1";
     };
   };
