@@ -60,10 +60,10 @@ in
     };
   };
 
-  config = lib.mkIf (imcfg.enable && imcfg.type == "kime") {
-    i18n.inputMethod.package = pkgs.kime;
+  config = lib.mkIf (imcfg.enable && lib.elem "kime" imcfg.enabledTypes) {
+    i18n.inputMethod.frameworks.kime.package = pkgs.kime;
 
-    environment.variables = {
+    i18n.inputMethod.frameworks.kime.variables = {
       GTK_IM_MODULE = "kime";
       QT_IM_MODULE = "kime";
       XMODIFIERS = "@im=kime";

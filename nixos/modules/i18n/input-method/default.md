@@ -14,6 +14,50 @@ The following input methods are available in NixOS:
   - Uim: The universal input method, is a library with a XIM bridge.
   - Kime: Korean IME
 
+## Selecting an input method per session {#module-services-input-methods-sessions}
+
+Use [](#opt-i18n.inputMethod.bySession) to select an input method when logging
+in through a display manager. The keys are session names, just like
+[](#opt-services.displayManager.defaultSession). For example, to use IBus
+in GNOME and Fcitx5 in niri with Rime available in both:
+
+```nix
+{ pkgs, ... }:
+{
+  services.displayManager.gdm.enable = true;
+  services.desktopManager.gnome.enable = true;
+  programs.niri.enable = true;
+
+  i18n.inputMethod = {
+    enable = true;
+    bySession = {
+      gnome = "ibus";
+      niri = "fcitx5";
+    };
+    ibus.engines = [ pkgs.ibus-engines.rime ];
+    fcitx5 = {
+      addons = [ pkgs.fcitx5-rime ];
+      waylandFrontend = true;
+    };
+  };
+}
+```
+
+Sessions without an entry use [](#opt-i18n.inputMethod.type). GNOME sets this
+default to `"ibus"`, so you can omit the `gnome` entry in the example. If the
+default is `null`, NixOS starts no additional input method in unlisted sessions.
+Select the Rime input source in GNOME Settings and add Rime to the Fcitx5
+input method list separately. Engine settings are shared by all sessions
+using the same framework.
+
+With `bySession` set, NixOS applies the selection through the display manager's
+session files. At login, it replaces or clears `XMODIFIERS`, `GTK_IM_MODULE`,
+`QT_IM_MODULE`, `QT_IM_MODULES` and `SKIP_FCITX_USER_PATH` for the new session.
+Avoid overriding them in shell profiles or desktop startup scripts.
+Starting a compositor directly from a TTY bypasses this step.
+Log out before switching desktops, since simultaneous sessions of the same
+user share the systemd user manager and D-Bus. Nabi and Uim still require X11.
+
 ## IBus {#module-services-input-methods-ibus}
 
 IBus is an Intelligent Input Bus. It provides full featured and user

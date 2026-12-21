@@ -70,31 +70,38 @@ in
     };
   };
 
-  config = lib.mkIf (imcfg.enable && imcfg.type == "ibus") {
-    i18n.inputMethod.package = ibusPackage;
+  config = lib.mkIf (imcfg.enable && lib.elem "ibus" imcfg.enabledTypes) {
+    i18n.inputMethod.frameworks.ibus.package = ibusPackage;
 
-    environment.systemPackages = [
+    i18n.inputMethod.frameworks.ibus.extraPackages = [
       ibusAutostart
     ];
 
     # Without dconf enabled it is impossible to use IBus
     programs.dconf.enable = true;
 
-    programs.dconf.packages = [ ibusPackage ];
+    programs.dconf.packages = [ imcfg.packages.ibus ];
 
     services.dbus.packages = [
-      ibusPackage
+      imcfg.packages.ibus
     ];
 
-    environment.variables = {
+    i18n.inputMethod.frameworks.ibus.variables = {
       XMODIFIERS = "@im=ibus";
     }
     // lib.optionalAttrs (!cfg.waylandFrontend) {
       QT_IM_MODULE = "ibus";
     };
 
+    # GNOME starts IBus independently of XDG autostart.
+    systemd.user.services."org.freedesktop.IBus.session.GNOME" = lib.mkIf (imcfg.bySession != { }) {
+      overrideStrategy = "asDropin";
+      enableDefaultPath = false;
+      unitConfig.ConditionEnvironment = "NIXOS_INPUT_METHOD=ibus";
+    };
+
     xdg.portal.extraPortals = lib.mkIf config.xdg.portal.enable [
-      ibusPackage
+      imcfg.packages.ibus
     ];
   };
 

@@ -8,15 +8,15 @@ let
   imcfg = config.i18n.inputMethod;
 in
 {
-  config = lib.mkIf (imcfg.enable && imcfg.type == "nabi") {
-    i18n.inputMethod.package = pkgs.nabi;
+  config = lib.mkIf (imcfg.enable && lib.elem "nabi" imcfg.enabledTypes) {
+    i18n.inputMethod.frameworks.nabi.package = pkgs.nabi;
 
-    environment.variables = {
+    i18n.inputMethod.frameworks.nabi.variables = {
       GTK_IM_MODULE = "nabi";
       QT_IM_MODULE = "nabi";
       XMODIFIERS = "@im=nabi";
     };
 
-    services.xserver.displayManager.sessionCommands = "${pkgs.nabi}/bin/nabi &";
+    i18n.inputMethod.frameworks.nabi.sessionCommands = "${pkgs.nabi}/bin/nabi &";
   };
 }
