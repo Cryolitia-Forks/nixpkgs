@@ -101,6 +101,7 @@ in
 
       frameworks = lib.mkOption {
         internal = true;
+        visible = false;
         default = { };
         type = lib.types.attrsOf (
           lib.types.submodule {
